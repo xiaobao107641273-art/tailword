@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailword — every word rides the tail of the last</title>
+<style>
+  :root {
+    --ink: #171208;
+    --paper: #f7ecd7;
+    --cream: #fff8ea;
+    --amber: #ffb02e;
+    --amber-deep: #e07b1f;
+    --rose: #ff6b5e;
+    --sage: #9fd08a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(1100px 700px at 50% -10%, #2c2010 0%, var(--ink) 60%);
+    color: var(--paper);
+    font-family: ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex; justify-content: center;
+  }
+  #app { width: min(880px, 94vw); padding: 28px 0 48px; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .screen { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+  .kicker { margin: 0; letter-spacing: 0.22em; text-transform: uppercase; font-size: 13px; color: var(--amber); }
+  .logo { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 84px; letter-spacing: 0.06em; color: var(--cream); text-shadow: 0 4px 0 rgba(0,0,0,0.35); }
+  .logo.small { font-size: 56px; }
+  .tagline { margin: 0; font-size: 20px; color: #e8dcc2; max-width: 560px; }
+  .example { margin: 0; color: #bfae8d; font-size: 15px; }
+  .best { margin: 0; color: var(--amber); font-weight: 700; }
+
+  .word-tiles { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .word-tiles .tile {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 52px; border-radius: 9px;
+    background: var(--cream); color: #241a08;
+    font-family: Georgia, serif; font-size: 28px; font-weight: 700;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.45);
+  }
+  .word-tiles.big .tile { width: 54px; height: 64px; font-size: 36px; }
+  .word-tiles .tile.tail { background: var(--amber); color: #2a1802; outline: 3px solid var(--amber-deep); }
+
+  .panel { background: rgba(255, 248, 234, 0.06); border: 1px solid rgba(255, 176, 46, 0.35); border-radius: 14px; padding: 18px 22px; max-width: 640px; }
+  .panel h2 { margin: 0 0 10px; font-family: Georgia, serif; font-size: 22px; color: var(--cream); }
+  .rules-list { margin: 0; padding-left: 22px; text-align: left; display: flex; flex-direction: column; gap: 8px; font-size: 15.5px; line-height: 1.45; color: #eee1c6; }
+  .controls { margin: 12px 0 0; color: #bfae8d; font-size: 14px; }
+
+  .btn { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 13px 30px; cursor: pointer; font-size: 17px; }
+  .btn.primary { background: var(--amber); color: #2a1802; box-shadow: 0 4px 0 var(--amber-deep); }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.ghost { background: transparent; color: var(--amber); border: 2px solid rgba(255,176,46,0.55); padding: 9px 20px; font-size: 15px; }
+  .btn.ghost:disabled { opacity: 0.4; cursor: default; }
+
+  .hud { display: flex; gap: 28px; align-items: center; justify-content: center; width: 100%; }
+  .hud-box { display: flex; flex-direction: column; gap: 2px; }
+  .hud-label { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: #bfae8d; }
+  .hud-value { font-size: 30px; color: var(--cream); font-family: Georgia, serif; }
+  .sparks { display: flex; align-items: center; gap: 7px; }
+  .spark { width: 17px; height: 17px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px rgba(255,176,46,0.8); }
+  .spark.off { background: #4a3d28; box-shadow: none; }
+
+  .timer { width: 100%; height: 12px; border-radius: 999px; background: #33291a; overflow: hidden; }
+  .timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg, var(--amber-deep), var(--amber)); transition: width 0.12s linear; }
+  .timer-bar.low { background: var(--rose); }
+
+  .prompt { margin: 2px 0 0; font-size: 19px; color: var(--cream); }
+  .danger { margin: 0; font-size: 14.5px; color: #bfae8d; }
+  .danger.hot { color: var(--rose); font-weight: 700; }
+  .feedback { margin: 0; min-height: 24px; font-size: 17.5px; font-weight: 700; color: var(--paper); }
+  .feedback.good { color: var(--sage); }
+  .feedback.error { color: var(--rose); }
+  .feedback.hint { color: var(--amber); }
+  .feedback.spark { color: var(--amber); }
+
+  .play-form { display: flex; gap: 10px; }
+  .word-input {
+    font: inherit; font-size: 20px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 11px 16px; border-radius: 12px; border: 2px solid rgba(255,176,46,0.5);
+    background: #241b0e; color: var(--cream); width: 320px; outline: none;
+  }
+  .word-input:focus { border-color: var(--amber); }
+
+  .trail { width: 100%; max-width: 720px; }
+  .trail-title { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: #bfae8d; margin: 4px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+  .chip { background: rgba(255,248,234,0.1); border: 1px solid rgba(255,248,234,0.22); padding: 5px 11px; border-radius: 999px; font-weight: 700; letter-spacing: 0.05em; font-size: 14.5px; }
+  .chip.current { background: var(--amber); color: #2a1802; border-color: var(--amber); }
+  .chip-arrow { color: #8d7c5c; }
+
+  .stats { display: flex; flex-direction: column; gap: 10px; min-width: 430px; }
+  .stat-row { display: flex; justify-content: space-between; gap: 40px; margin: 0; font-size: 18px; }
+  .stat-row strong { font-family: Georgia, serif; color: var(--cream); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
